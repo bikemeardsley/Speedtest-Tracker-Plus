@@ -270,14 +270,32 @@ type resultCreatorStub struct {
 	result *results.Result
 	err    error
 	called bool
+	// providers records each provider a result was created for, in order
+	providers []string
 
 	deleteCalled bool
 	deletedID    uuid.UUID
 }
 
-func (r *resultCreatorStub) CreateFor(context.Context, string) (*results.Result, error) {
+func (r *resultCreatorStub) CreateFor(_ context.Context, provider string) (*results.Result, error) {
 	r.called = true
+	r.providers = append(r.providers, provider)
 	return r.result, r.err
+}
+
+func TestRunAllProviders(t *testing.T) {
+	repo := &resultCreatorStub{result: &results.Result{}}
+	handler := (&runHandler{
+		repo:      repo,
+		workflow:  &workflowRunnerStub{},
+		limiter:   &rateLimiterStub{allowed: true},
+		providers: []string{"ookla", "cloudflare", "librespeed"},
+	}).Handler()
+
+	got, err := handler(testContext(t), RunRequest{Provider: AllProviders})
+	assert.NoError(t, err)
+	assert.Equal(t, []string{"ookla", "cloudflare", "librespeed"}, repo.providers)
+	assert.Len(t, got.IDs, 3)
 }
 
 func TestRunRejectsDisabledProvider(t *testing.T) {

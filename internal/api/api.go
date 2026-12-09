@@ -13,6 +13,7 @@ import (
 	authapi "github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/api/auth"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/api/compat"
 	configapi "github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/api/config"
+	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/plan"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/api/restore"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/api/speedtest"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/auth"
@@ -168,6 +169,7 @@ func authRoutes() authapi.ProtectedRoutes {
 		{Method: stdhttp.MethodGet, Path: "/v1/config/weather/backfill"},
 		{Method: stdhttp.MethodPost, Path: "/v1/config/weather/backfill"},
 		{Method: stdhttp.MethodPost, Path: "/v1/restore/json"},
+		{Method: stdhttp.MethodPut, Path: "/v1/config/plan"},
 	}
 }
 
@@ -184,6 +186,7 @@ func adminRoutes() authapi.ProtectedRoutes {
 		{Method: stdhttp.MethodGet, Path: "/v1/config/weather/backfill"},
 		{Method: stdhttp.MethodPost, Path: "/v1/config/weather/backfill"},
 		{Method: stdhttp.MethodPost, Path: "/v1/restore/json"},
+		{Method: stdhttp.MethodPut, Path: "/v1/config/plan"},
 	}
 }
 
@@ -226,7 +229,7 @@ func registerRoutes(
 			return fmt.Errorf("build weather provider: %w", err)
 		}
 	}
-	configapi.RegisterRoutes(h, conf, host.Service(), provider)
+	configapi.RegisterRoutes(h, conf, host.Service(), provider, plan.NewRepo(db))
 	restore.Register(h, db)
 	compat.Register(h, db)
 	return nil

@@ -33,7 +33,9 @@ The Speedtest binary receives Ookla's EULA and GDPR flags when it runs. `ACCEPT_
 
 ## Other speedtest providers
 
-Ookla is always on and uses `TEST_SCHEDULE` and `TEST_SERVER` above. Cloudflare and LibreSpeed can run beside it. Each result records which provider produced it, and the charts can show one provider or all of them.
+Ookla is always on and uses `TEST_SCHEDULE` and `TEST_SERVER` above. Cloudflare, LibreSpeed and iperf3 can run beside it. Each result records which provider produced it, and the charts can show one provider or all of them.
+
+Tests run one at a time, whichever schedule or button started them: a test that comes due while another runs waits for it, so two tests never split the line between them.
 
 | Variable | Default | Description |
 | --- | --- | --- |
@@ -42,14 +44,25 @@ Ookla is always on and uses `TEST_SCHEDULE` and `TEST_SERVER` above. Cloudflare 
 | `LIBRESPEED_ENABLED` | `false` | Test with the [LibreSpeed CLI](https://github.com/librespeed/speedtest-cli) against LibreSpeed's public servers. |
 | `LIBRESPEED_SCHEDULE` | unset | Cron expression for scheduled LibreSpeed tests. When unset, LibreSpeed only runs on demand. |
 | `LIBRESPEED_SERVER` | unset | Optional comma-separated LibreSpeed server IDs (`librespeed-cli --list`). When unset, the CLI picks the fastest. |
-
 | `IPERF3_ENABLED` | `false` | Test against an [iperf3](https://github.com/esnet/iperf) server you run yourself. |
 | `IPERF3_HOST` | unset | Required with iperf3: comma-separated `host` or `host:port` (port 5201 by default). One is picked at random for each test. |
 | `IPERF3_SCHEDULE` | unset | Cron expression for scheduled iperf3 tests. When unset, iperf3 only runs on demand. |
 
 iperf3 has no public servers: it measures the path between this app and a machine of yours running `iperf3 -s`. Against a PC on your LAN it shows what this host's network link can carry, which tells a slow host or cable apart from a slow internet line. Against a VPS it measures your line to that VPS. Anyone who can reach an iperf3 server can run tests against it, so keep it off the open internet or firewall it.
 
-Stagger the schedules so tests never overlap and compete for bandwidth, for example `0 * * * *`, `20 * * * *` and `40 * * * *`.
+Stagger the schedules anyway, for example `0 * * * *`, `20 * * * *` and `40 * * * *`, so tests run on time rather than queueing.
+
+To run iperf3 against a PC on your LAN, start a server there. With Docker, this image already contains iperf3:
+
+```sh
+docker run -d --name iperf3 -p 5201:5201 --entrypoint /iperf3 ghcr.io/bikemeardsley/speedtest-tracker-plus:latest -s
+```
+
+Without Docker, install iperf3 from your package manager (Windows builds are listed on [iperf.fr](https://iperf.fr/iperf-download.php)) and run `iperf3 -s`. Then set `IPERF3_ENABLED=true` and `IPERF3_HOST` to that machine's LAN address.
+
+## Plan speed
+
+The speeds your internet plan promises are set on the Settings page, under Internet plan, not in the environment. The averages table then shows each provider as a percentage of them, and the bandwidth chart draws them as dashed goal lines. Set a speed to 0 to leave it out. The API is `PUT /v1/config/plan` with `{"download": 600, "upload": 600}` in Mbit/s, for admins when authentication is on.
 
 ## Weather
 

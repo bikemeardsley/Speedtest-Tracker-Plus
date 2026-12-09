@@ -1,5 +1,5 @@
 <template>
-  <UCard>
+  <div>
     <div class="flex items-center justify-between gap-4">
       <div>
         <h2 class="text-lg font-semibold">
@@ -23,7 +23,7 @@
         </div>
       </div>
     </div>
-  </UCard>
+  </div>
 </template>
 
 <script setup lang="ts">

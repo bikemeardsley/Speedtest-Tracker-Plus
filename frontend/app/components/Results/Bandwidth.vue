@@ -6,6 +6,12 @@
           Bandwidth
         </h2>
       </div>
+      <p
+        v-if="goals.length"
+        class="text-muted text-sm"
+      >
+        Dashed: your plan ({{ goals.join(' / ') }} Mbit/s)
+      </p>
     </div>
 
     <UChart
@@ -52,7 +58,7 @@
 </template>
 
 <script setup lang="ts">
-import { colorLegend, colorLegendItems, defineChart, lineY } from '@tanstack/charts'
+import { colorLegend, colorLegendItems, defineChart, lineY, ruleY } from '@tanstack/charts'
 import { crosshair } from '@tanstack/charts/crosshair'
 import { d3Curve } from '@tanstack/charts/d3/shape'
 import { scaleLinear } from '@tanstack/charts/scales/linear'
@@ -84,6 +90,14 @@ const series = computed(() => {
     names: providers.flatMap(p => [seriesName(p, 'Download'), seriesName(p, 'Upload')]),
     colors: providers.flatMap(p => [providerColors(p).download, providerColors(p).upload])
   }
+})
+
+// the plan's promised speeds as dashed goal lines; one line when download and upload match
+const config = useConfigStore()
+const goals = computed(() => {
+  const down = config.config?.plan?.download ?? 0
+  const up = config.config?.plan?.upload ?? 0
+  return [...new Set([down, up].filter(v => v > 0))]
 })
 
 const bytesPerSecondToMbitPerSecond = (bytesPerSecond: number) => {
@@ -135,6 +149,12 @@ const definition = computed(() => {
         points: false,
         curve: d3Curve(curveMonotoneX),
         strokeWidth: 2
+      }),
+      ruleY(goals.value, {
+        stroke: 'var(--ui-primary)',
+        strokeWidth: 1.5,
+        strokeDasharray: '6 4',
+        strokeOpacity: 0.8
       }),
       crosshair({ x: true, y: false })
     ],

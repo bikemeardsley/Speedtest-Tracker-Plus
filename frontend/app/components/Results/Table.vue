@@ -1,6 +1,8 @@
 <template>
-  <ResultsTableFilters :table="table" />
   <UCard>
+    <template #header>
+      <ResultsTableFilters :table="table" />
+    </template>
     <LoadingTable
       v-if="!data"
       :count="5"
@@ -105,6 +107,7 @@ on(() => {
 })
 
 const { providerLabel } = useProviders()
+const round2 = (n: number) => n.toLocaleString('en-GB', { maximumFractionDigits: 2 })
 
 const visible = useLocalStorage('results:columns', {
   provider: true,
@@ -141,7 +144,7 @@ const columns: TableColumn<SpeedtestResult>[] = [
         return '-'
       }
 
-      return row.getValue('ping') + ' ms'
+      return `${round2(Number(row.getValue('ping')))} ms`
     }
   },
   {
@@ -149,10 +152,12 @@ const columns: TableColumn<SpeedtestResult>[] = [
     header: 'Packet Loss',
     id: 'packetLoss',
     cell: ({ row }) => {
-      if (!row.original.raw) {
+      // only Ookla measures packet loss; the others' zero would read as a measurement
+      const loss = row.original.raw?.packetLoss
+      if (loss == null || (row.original.provider ?? 'ookla') !== 'ookla') {
         return '-'
       }
-      return row.original.raw.packetLoss ?? '-'
+      return `${round2(loss)}%`
     }
   },
   {
@@ -164,7 +169,7 @@ const columns: TableColumn<SpeedtestResult>[] = [
         return '-'
       }
       if (row.original.raw.ping) {
-        return row.original.raw.ping.jitter + ' ms'
+        return `${round2(row.original.raw.ping.jitter ?? 0)} ms`
       }
       return '-'
     }

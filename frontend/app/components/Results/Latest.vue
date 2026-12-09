@@ -27,14 +27,13 @@
         :result="latest"
       />
     </div>
-    <!-- <div -->
-    <!--   v-if="latest.created_at" -->
-    <!--   class="flex justify-center" -->
-    <!-- > -->
-    <!--   <p class="text-muted text-sm"> -->
-    <!--     Last run {{ relativeDate(new Date(latest.created_at)) }} -->
-    <!--   </p> -->
-    <!-- </div> -->
+    <div
+      v-if="latest.created_at"
+      class="text-muted flex justify-center gap-1 text-sm"
+    >
+      Latest test: {{ providerLabel(latest.provider) }},
+      <RelativeDate :date="new Date(latest.created_at)" />
+    </div>
   </div>
 </template>
 
@@ -43,6 +42,7 @@ import { latestResult, type SpeedtestResult } from '~/client'
 import { useRefreshData } from '~/events/speedtest'
 
 const latest = ref<SpeedtestResult>()
+const { providerLabel } = useProviders()
 
 const refresh = async () => {
   const result = await latestResult()

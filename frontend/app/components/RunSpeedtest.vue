@@ -55,10 +55,14 @@ const auth = useAuthStore()
 const runningID = ref<string>()
 
 const { enabled, providerLabel } = useProviders()
-const providerItems = computed(() => enabled.value.map(name => ({
-  label: providerLabel(name),
-  onSelect: () => runTest(name)
-})))
+// all providers run one after another on the server, never at once
+const providerItems = computed(() => [
+  [{ label: 'All providers', icon: 'i-lucide-list-checks', onSelect: () => runTest(ALL_PROVIDERS) }],
+  enabled.value.map(name => ({
+    label: providerLabel(name),
+    onSelect: () => runTest(name)
+  }))
+])
 
 const disabled = computed(() => {
   if (isRunning.value) {

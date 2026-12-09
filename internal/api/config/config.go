@@ -7,11 +7,13 @@ import (
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/api/auth"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/config"
 	"github.com/henrywhitaker3/windowframe/v2/http/handlers"
+	"github.com/henrywhitaker3/windowframe/v2/http/httperrors"
 	"github.com/labstack/echo/v5"
 )
 
 type configHandler struct {
-	conf config.Config
+	conf  config.Config
+	plans planStore
 }
 
 type AuthResponse struct {
@@ -39,6 +41,13 @@ type ConfigResponse struct {
 	Weather  WeatherResponse `json:"weather"`
 	// Providers are the enabled speedtest providers, ookla first
 	Providers []ProviderResponse `json:"providers"`
+	// Plan is the plan's promised speed in Mbit/s, 0 when not configured
+	Plan PlanResponse `json:"plan"`
+}
+
+type PlanResponse struct {
+	Download float64 `json:"download"`
+	Upload   float64 `json:"upload"`
 }
 
 type ProviderResponse struct {
@@ -68,6 +77,14 @@ func (h *configHandler) Handler() handlers.Handler[any, ConfigResponse] {
 				},
 			},
 		}
+		if h.plans != nil {
+			p, err := h.plans.Get(c.Request().Context())
+			if err != nil {
+				return nil, httperrors.Stack(err)
+			}
+			resp.Plan = PlanResponse{Download: p.Download, Upload: p.Upload}
+		}
+
 		providers := h.conf.Providers()
 		for _, name := range h.conf.ProviderNames() {
 			resp.Providers = append(resp.Providers, ProviderResponse{

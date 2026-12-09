@@ -44,6 +44,8 @@
       </div>
     </UCard>
 
+    <SettingsPlan />
+
     <SettingsConfig />
 
     <SettingsActions />

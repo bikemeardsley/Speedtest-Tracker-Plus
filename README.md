@@ -15,8 +15,11 @@ Everything else is upstream's: the Go service, the Nuxt UI, the API, notificatio
 
 > Ookla's EULA and privacy agreement must be accepted before the application will start.
 
-<img width="45.5%" alt="homepage screenshot" src="https://github.com/user-attachments/assets/9d50880b-152e-4317-9cb4-c9adf4b78e9d" />
-<img width="48%" alt="test result screenshot" src="https://github.com/user-attachments/assets/f66391eb-4fd6-4ea2-af08-b701f4a575b2" />
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dashboard-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/dashboard-light.png">
+  <img alt="The Speedtest Tracker+ dashboard: latest result, averages by provider against the plan speed, and ping and bandwidth charts with a line per provider" src="docs/screenshots/dashboard-light.png">
+</picture>
 
 ## What this fork adds
 
@@ -28,9 +31,11 @@ Everything else is upstream's: the Go service, the Nuxt UI, the API, notificatio
 | iperf3 | a machine of yours running `iperf3 -s` | an iperf3 server on your LAN or a VPS |
 
 - Every result records its provider. Results from before the upgrade are labelled Ookla.
-- Each provider has its own cron schedule, or runs on demand only. Stagger the schedules so tests do not compete for bandwidth.
-- The charts show one provider or all of them, each in its own colour. The Speedtest button asks which provider to run, and the results table has a Provider column.
-- The run, list and timeseries API endpoints take a `provider`.
+- Each provider has its own cron schedule, or runs on demand only. Tests run one at a time, so two never split the line between them.
+- The Speedtest button runs one provider or all of them in turn.
+- An averages table compares the providers over the chosen period: average download, upload and ping, the slowest download, and each as a percentage of what your internet plan promises. Set the plan on the Settings page; the bandwidth chart draws it as a dashed goal line.
+- The charts show one provider or all of them, each in its own colour. The results table and the latest-result cards name the provider.
+- The run, list and timeseries API endpoints take a `provider`; `all` runs every enabled provider.
 - iperf3 against a LAN machine shows what this host's own network link can carry, which tells a slow host or cable apart from a slow internet line.
 
 Settings are in the [configuration reference](docs/CONFIGURATION.md#other-speedtest-providers).

@@ -64,6 +64,12 @@ export type ConfigConfigResponse = {
     server_id?: Array<number> | null;
     weather?: ConfigWeatherResponse;
     providers?: Array<ConfigProviderResponse> | null;
+    plan?: ConfigPlanResponse;
+};
+
+export type ConfigPlanResponse = {
+    download?: number;
+    upload?: number;
 };
 
 export type ConfigProviderResponse = {
@@ -264,6 +270,7 @@ export type SpeedtestResult = {
 
 export type SpeedtestRunResponse = {
     id?: UuidUuid;
+    ids?: Array<UuidUuid> | null;
 };
 
 export type SpeedtestWorkflowStatus = {
@@ -384,6 +391,25 @@ export type ListTokensResponses = {
 };
 
 export type ListTokensResponse = ListTokensResponses[keyof ListTokensResponses];
+
+export type SetPlanData = {
+    body?: ConfigPlanResponse;
+    path?: never;
+    query?: never;
+    url: '/v1/config/plan';
+};
+
+export type SetPlanErrors = {
+    401: HttpErrorJson;
+    403: HttpErrorJson;
+    422: {
+        [key: string]: string;
+    };
+};
+
+export type SetPlanResponses = {
+    200: ConfigPlanResponse;
+};
 
 export type CreateTokenData = {
     body?: AuthCreateTokenRequest;

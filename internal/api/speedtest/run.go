@@ -37,12 +37,17 @@ type runHandler struct {
 	providers []string
 }
 
+// AllProviders runs every enabled provider, one after another
+const AllProviders = "all"
+
 type RunRequest struct {
-	Provider string `json:"provider,omitempty" description:"The speedtest provider to run, ookla when empty"`
+	Provider string `json:"provider,omitempty" description:"The speedtest provider to run: ookla when empty, all for every enabled provider"`
 }
 
 type RunResponse struct {
-	ID uuid.UUID `json:"id"`
+	// ID is the last test started; with all providers it finishes last
+	ID  uuid.UUID   `json:"id"`
+	IDs []uuid.UUID `json:"ids"`
 }
 
 func (r *runHandler) Handler() handlers.Handler[RunRequest, RunResponse] {
@@ -50,7 +55,11 @@ func (r *runHandler) Handler() handlers.Handler[RunRequest, RunResponse] {
 		ctx, span := tracing.NewSpan(c.Request().Context(), "Run speedtest")
 		defer span.End()
 
-		if req.Provider != "" && !slices.Contains(r.providers, req.Provider) {
+		providers := []string{req.Provider}
+		if req.Provider == AllProviders {
+			providers = r.providers
+		}
+		if req.Provider != "" && req.Provider != AllProviders && !slices.Contains(r.providers, req.Provider) {
 			return nil, echo.NewHTTPError(
 				http.StatusUnprocessableEntity,
 				"provider "+req.Provider+" is not enabled",
@@ -67,25 +76,29 @@ func (r *runHandler) Handler() handlers.Handler[RunRequest, RunResponse] {
 		runCtx, span := tracing.NewSpan(ctx, "Start speedtest workflow")
 		defer span.End()
 
-		result, err := r.repo.CreateFor(runCtx, req.Provider)
-		if err != nil {
-			return nil, httperrors.Stack(err)
-		}
-		if _, _, err := r.workflow.Start(
-			runCtx,
-			ookla.RunWorkflow{
-				Result: *result,
-			},
-			workflow.WithInstanceID(result.ID.String()),
-		); err != nil {
-			_ = r.repo.Delete(ctx, result.ID)
-			return nil, httperrors.Stack(err)
+		// the workflow runs tests one at a time, so these queue rather than compete
+		resp := &RunResponse{IDs: []uuid.UUID{}}
+		for _, provider := range providers {
+			result, err := r.repo.CreateFor(runCtx, provider)
+			if err != nil {
+				return nil, httperrors.Stack(err)
+			}
+			if _, _, err := r.workflow.Start(
+				runCtx,
+				ookla.RunWorkflow{
+					Result: *result,
+				},
+				workflow.WithInstanceID(result.ID.String()),
+			); err != nil {
+				_ = r.repo.Delete(ctx, result.ID)
+				return nil, httperrors.Stack(err)
+			}
+			resp.ID = result.ID
+			resp.IDs = append(resp.IDs, result.ID)
 		}
 		span.End()
 
-		return &RunResponse{
-			ID: result.ID,
-		}, nil
+		return resp, nil
 	}
 }
 

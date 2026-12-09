@@ -20,6 +20,7 @@ import (
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/iperf3"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/notifications"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/ookla"
+	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/plan"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/results"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/weather"
 	"github.com/henrywhitaker3/windowframe/v2/http"
@@ -57,6 +58,9 @@ func Bootstrap(
 	}
 	if err := auth.Register(db); err != nil {
 		return nil, nil, nil, fmt.Errorf("register auth models: %w", err)
+	}
+	if err := plan.Register(db); err != nil {
+		return nil, nil, nil, fmt.Errorf("register plan model: %w", err)
 	}
 	if err := weather.RegisterDB(db); err != nil {
 		return nil, nil, nil, fmt.Errorf("register weather models: %w", err)

@@ -15,7 +15,9 @@ export default defineNuxtConfig({
   css: ['~/assets/css/main.css'],
 
   colorMode: {
-    preference: 'dark'
+    // follow the OS light/dark setting; the header button still overrides it
+    preference: 'system',
+    fallback: 'dark'
   },
 
   runtimeConfig: {

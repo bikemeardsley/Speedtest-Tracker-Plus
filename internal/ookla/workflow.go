@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"sync"
 	"time"
 
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/notifications"
@@ -16,6 +17,9 @@ import (
 	"github.com/italypaleale/francis/host/local"
 	"go.opentelemetry.io/otel"
 )
+
+// testLock makes speedtests run one at a time, whichever provider or schedule started them
+var testLock sync.Mutex
 
 type workflowRepo interface {
 	Fresh(context.Context, *results.Result) error
@@ -182,7 +186,11 @@ func workflowRun(
 		ctx = log.WithLogAttr(ctx, "provider", result.Provider)
 		runner, err := runnerFor(result.Provider)
 		if err == nil {
+			// tests share one internet line: run together they split it and each reads low
+			// ponytail: process-wide lock, so only right for a single app instance; a francis actor lock if it ever scales out
+			testLock.Lock()
 			err = runner.Run(ctx, server, &result)
+			testLock.Unlock()
 		}
 		result.Complete = true
 		if err != nil {

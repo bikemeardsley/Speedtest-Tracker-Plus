@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
 	"regexp"
 	"slices"
@@ -132,7 +133,9 @@ func (c *Cloudflare) latency(ctx context.Context) (median, jitter float64, colo 
 	jitter /= float64(len(samples) - 1)
 
 	slices.Sort(samples)
-	return samples[len(samples)/2], jitter, colo, nil
+	// microsecond precision, as Ookla reports; float sums otherwise leave long tails
+	round := func(v float64) float64 { return math.Round(v*1000) / 1000 }
+	return round(samples[len(samples)/2]), round(jitter), colo, nil
 }
 
 // serverTime sums every Server-Timing dur (edge and worker today): measured against

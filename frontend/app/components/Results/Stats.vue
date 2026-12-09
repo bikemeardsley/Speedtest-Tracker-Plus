@@ -12,6 +12,11 @@
     <LoadingTable :count="7" />
   </UCard>
 
+  <ResultsSummary
+    v-if="stats"
+    :data="stats"
+  />
+
   <ResultsPing
     v-if="stats"
     :data="stats"

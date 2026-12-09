@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { CompatLatestData, CompatLatestErrors, CompatLatestResponses, CreateTokenData, CreateTokenErrors, CreateTokenResponses, DeleteResultData, DeleteResultErrors, DeleteResultResponses, DeleteTokenData, DeleteTokenErrors, DeleteTokenResponses, GetConfigData, GetConfigErrors, GetConfigResponses, GetCurrentWeatherData, GetCurrentWeatherErrors, GetCurrentWeatherResponses, GetNotificationsData, GetNotificationsErrors, GetNotificationsResponses, GetResultData, GetResultErrors, GetResultResponses, HistoricalWeatherBackfillData, HistoricalWeatherBackfillErrors, HistoricalWeatherBackfillResponses, HistoricalWeatherStatusData, HistoricalWeatherStatusErrors, HistoricalWeatherStatusResponses, LatestResultData, LatestResultErrors, LatestResultResponses, ListResultsData, ListResultsErrors, ListResultsResponses, ListServersData, ListServersErrors, ListServersResponses, ListTokensData, ListTokensErrors, ListTokensResponses, PurgeData, PurgeErrors, PurgeResponses, RestoreJsonData, RestoreJsonErrors, RestoreJsonResponses, RunData, RunErrors, RunResponses, TimeseriesData, TimeseriesErrors, TimeseriesResponses } from './types.gen';
+import type { CompatLatestData, CompatLatestErrors, CompatLatestResponses, CreateTokenData, CreateTokenErrors, CreateTokenResponses, DeleteResultData, DeleteResultErrors, DeleteResultResponses, DeleteTokenData, DeleteTokenErrors, DeleteTokenResponses, GetConfigData, GetConfigErrors, GetConfigResponses, GetCurrentWeatherData, GetCurrentWeatherErrors, GetCurrentWeatherResponses, GetNotificationsData, GetNotificationsErrors, GetNotificationsResponses, GetResultData, GetResultErrors, GetResultResponses, HistoricalWeatherBackfillData, HistoricalWeatherBackfillErrors, HistoricalWeatherBackfillResponses, HistoricalWeatherStatusData, HistoricalWeatherStatusErrors, HistoricalWeatherStatusResponses, LatestResultData, LatestResultErrors, LatestResultResponses, ListResultsData, ListResultsErrors, ListResultsResponses, ListServersData, ListServersErrors, ListServersResponses, ListTokensData, ListTokensErrors, ListTokensResponses, PurgeData, PurgeErrors, PurgeResponses, RestoreJsonData, RestoreJsonErrors, RestoreJsonResponses, RunData, RunErrors, RunResponses, SetPlanData, SetPlanErrors, SetPlanResponses, TimeseriesData, TimeseriesErrors, TimeseriesResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -74,6 +74,25 @@ export const deleteToken = <ThrowOnError extends boolean = false>(options: Optio
  * Get the app config
  */
 export const getConfig = <ThrowOnError extends boolean = false>(options?: Options<GetConfigData, ThrowOnError>): RequestResult<GetConfigResponses, GetConfigErrors, ThrowOnError> => (options?.client ?? client).get<GetConfigResponses, GetConfigErrors, ThrowOnError>({ url: '/v1/config', ...options });
+
+/**
+ * Set plan
+ *
+ * Set the internet plan's promised speeds
+ */
+export const setPlan = <ThrowOnError extends boolean = false>(options?: Options<SetPlanData, ThrowOnError>): RequestResult<SetPlanResponses, SetPlanErrors, ThrowOnError> => (options?.client ?? client).put<SetPlanResponses, SetPlanErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-speedtest-session',
+            type: 'apiKey'
+        }],
+    url: '/v1/config/plan',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options?.headers
+    }
+});
 
 /**
  * Notifications

@@ -12,8 +12,10 @@ func RegisterRoutes(
 	conf *config.Config,
 	host *actor.Service,
 	provider weather.Provider,
+	plans planStore,
 ) {
-	h.Register(&configHandler{conf: *conf})
+	h.Register(&configHandler{conf: *conf, plans: plans})
+	h.Register(&setPlanHandler{store: plans})
 	h.Register(&notificationsHandler{conf: conf.Notifications})
 	h.Register(&listServersHandler{invoker: host})
 	h.Register(&getCurrentWeatherHandler{p: provider})
