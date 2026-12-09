@@ -13,7 +13,9 @@ import (
 	"github.com/go-telegram/bot"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/api"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/auth"
+	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/cloudflare"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/config"
+	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/librespeed"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/database"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/notifications"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/ookla"
@@ -114,13 +116,26 @@ func Bootstrap(
 		return nil, nil, nil, fmt.Errorf("register weather actors: %w", err)
 	}
 
+	runners := map[string]ookla.Runner{}
+	schedules := map[string]string{}
+	for name, p := range conf.Providers() {
+		schedules[name] = p.Schedule
+		switch name {
+		case config.Cloudflare:
+			runners[name] = cloudflare.New()
+		case config.LibreSpeed:
+			runners[name] = librespeed.New(p.Server)
+		}
+	}
+
 	workflow, err := ookla.RegisterActor(ookla.RegisterActorOpts{
 		Host:         host,
 		Runner:       ooklaCLI,
+		Runners:      runners,
 		Lister:       caller,
 		WorkflowRepo: resultsRepo,
 		CronjobRepo:  resultsRepo,
-		Schedule:     conf.Schedule,
+		Schedules:    schedules,
 		Notifier:     host.Service(),
 		Weather:      weatherProvider,
 	})

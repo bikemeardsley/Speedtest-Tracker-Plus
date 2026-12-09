@@ -52,10 +52,11 @@
 </template>
 
 <script setup lang="ts">
-import { defineChart, lineY } from '@tanstack/charts'
+import { colorLegend, colorLegendItems, defineChart, lineY } from '@tanstack/charts'
 import { crosshair } from '@tanstack/charts/crosshair'
 import { d3Curve } from '@tanstack/charts/d3/shape'
 import { scaleLinear } from '@tanstack/charts/scales/linear'
+import { scaleOrdinal } from '@tanstack/charts/scales/ordinal'
 import type { ResultsStat } from '~/client'
 import { scaleTime } from 'd3-scale'
 import { curveMonotoneX } from 'd3-shape'
@@ -64,7 +65,12 @@ const props = defineProps<{
   data: ResultsStat[]
   showWeather: boolean
   timeDomain?: readonly [Date, Date]
+  splitProviders?: boolean
 }>()
+
+const { providerLabel, providerColors } = useProviders()
+
+const providers = computed(() => [...new Set(props.data.map(s => s.provider ?? 'ookla'))].sort())
 
 const chartData = computed(() => {
   return props.data.flatMap((sample) => {
@@ -78,7 +84,7 @@ const chartData = computed(() => {
       return []
     }
 
-    return [{ created_at: createdAt, ping: sample.ping ?? 0 }]
+    return [{ created_at: createdAt, ping: sample.ping ?? 0, provider: providerLabel(sample.provider) }]
   })
 })
 
@@ -89,14 +95,24 @@ const { formatTimestamp } = useDate()
 const definition = computed(() => {
   return defineChart({
     marks: [
-      lineY(chartData.value, {
-        x: 'created_at',
-        y: 'ping',
-        points: false,
-        curve: d3Curve(curveMonotoneX),
-        stroke: 'var(--ui-primary)',
-        strokeWidth: 2
-      }),
+      props.splitProviders
+        ? lineY(chartData.value, {
+            x: 'created_at',
+            y: 'ping',
+            z: 'provider',
+            color: 'provider',
+            points: false,
+            curve: d3Curve(curveMonotoneX),
+            strokeWidth: 2
+          })
+        : lineY(chartData.value, {
+            x: 'created_at',
+            y: 'ping',
+            points: false,
+            curve: d3Curve(curveMonotoneX),
+            stroke: 'var(--ui-primary)',
+            strokeWidth: 2
+          }),
       crosshair({ x: true, y: false })
     ],
     scales: {
@@ -117,6 +133,17 @@ const definition = computed(() => {
         }
       }
     },
+    color: props.splitProviders
+      ? {
+          scale: scaleOrdinal(
+            providers.value.map(p => providerLabel(p)),
+            providers.value.map(p => providerColors(p).ping)
+          ),
+          legend: colorLegend({
+            items: colorLegendItems({ justify: 'center', gap: 16 })
+          })
+        }
+      : undefined,
     focus: 'group-x',
     maxFocusDistance: Number.POSITIVE_INFINITY
   })

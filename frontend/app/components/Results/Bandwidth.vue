@@ -65,7 +65,26 @@ const props = defineProps<{
   data: ResultsStat[]
   showWeather: boolean
   timeDomain?: readonly [Date, Date]
+  splitProviders?: boolean
 }>()
+
+const { providerLabel, providerColors } = useProviders()
+
+const seriesName = (provider: string | undefined, direction: 'Download' | 'Upload') => {
+  return props.splitProviders ? `${providerLabel(provider)} ${direction.toLowerCase()}` : direction
+}
+
+// colour domain for the series present, in a stable order
+const series = computed(() => {
+  if (!props.splitProviders) {
+    return { names: ['Download', 'Upload'], colors: ['#fca503', '#3e95cd'] }
+  }
+  const providers = [...new Set(props.data.map(s => s.provider ?? 'ookla'))].sort()
+  return {
+    names: providers.flatMap(p => [seriesName(p, 'Download'), seriesName(p, 'Upload')]),
+    colors: providers.flatMap(p => [providerColors(p).download, providerColors(p).upload])
+  }
+})
 
 const bytesPerSecondToMbitPerSecond = (bytesPerSecond: number) => {
   return (bytesPerSecond * 8) / 1_000_000
@@ -86,12 +105,12 @@ const chartData = computed(() => {
     return [
       {
         created_at: createdAt,
-        direction: 'Download' as const,
+        direction: seriesName(sample.provider, 'Download'),
         megabitsPerSecond: bytesPerSecondToMbitPerSecond(sample.download ?? 0)
       },
       {
         created_at: createdAt,
-        direction: 'Upload' as const,
+        direction: seriesName(sample.provider, 'Upload'),
         megabitsPerSecond: bytesPerSecondToMbitPerSecond(sample.upload ?? 0)
       }
     ]
@@ -138,10 +157,7 @@ const definition = computed(() => {
       }
     },
     color: {
-      scale: scaleOrdinal(
-        ['Download', 'Upload'],
-        ['#fca503', '#3e95cd']
-      ),
+      scale: scaleOrdinal(series.value.names, series.value.colors),
       legend: colorLegend({
         items: colorLegendItems({ justify: 'center', gap: 16 })
       })

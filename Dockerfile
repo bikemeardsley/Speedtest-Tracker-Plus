@@ -39,10 +39,18 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
     CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH} go build -ldflags="-X main.version=${VERSION}" -o speedtest-tracker .
 
+ARG LIBRESPEED_CLI_VERSION="v1.0.15"
+RUN --mount=type=cache,target=/go/pkg/mod \
+    --mount=type=cache,target=/root/.cache/go-build \
+    git clone --depth 1 --branch ${LIBRESPEED_CLI_VERSION} https://github.com/librespeed/speedtest-cli /build/librespeed && \
+    cd /build/librespeed && \
+    CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH} go build -o /build/librespeed-cli .
+
 FROM gcr.io/distroless/static:nonroot
 
 WORKDIR /
 COPY --from=gob /build/speedtest-tracker /speedtest-tracker
+COPY --from=gob /build/librespeed-cli /librespeed-cli
 COPY --from=uib /build/ui/.output/public /ui
 USER 65532:65532
 

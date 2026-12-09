@@ -63,6 +63,12 @@ export type ConfigConfigResponse = {
     schedule?: string;
     server_id?: Array<number> | null;
     weather?: ConfigWeatherResponse;
+    providers?: Array<ConfigProviderResponse> | null;
+};
+
+export type ConfigProviderResponse = {
+    name?: string;
+    schedule?: string;
 };
 
 export type ConfigHistoricalWeatherBackfillResponse = {
@@ -208,6 +214,7 @@ export type ResultsSpeedtestOutput = {
 };
 
 export type ResultsStat = {
+    provider?: string;
     created_at?: string;
     download?: number | null;
     id?: UuidUuid;
@@ -217,6 +224,7 @@ export type ResultsStat = {
 };
 
 export type SpeedtestGetResponse = {
+    provider?: string;
     complete?: boolean;
     created_at?: string;
     deleted_at?: GormDeletedAt;
@@ -236,6 +244,7 @@ export type SpeedtestGetResponse = {
 };
 
 export type SpeedtestResult = {
+    provider?: string;
     complete?: boolean;
     created_at?: string;
     deleted_at?: GormDeletedAt;
@@ -737,6 +746,10 @@ export type ListResultsData = {
          * The number of rows per page
          */
         limit?: number;
+        /**
+         * Only this provider's results, all when empty
+         */
+        provider?: string;
     };
     url: '/v1/speedtest';
 };
@@ -933,7 +946,12 @@ export type PurgeResponses = {
 };
 
 export type RunData = {
-    body?: never;
+    body?: {
+        /**
+         * The speedtest provider to run, ookla when empty
+         */
+        provider?: string;
+    };
     path?: never;
     query?: never;
     url: '/v1/speedtest/run';
@@ -981,6 +999,10 @@ export type TimeseriesData = {
          * The time range to pick from
          */
         period?: string;
+        /**
+         * Only this provider's results, all when empty
+         */
+        provider?: string;
     };
     url: '/v1/speedtest/timeseries';
 };

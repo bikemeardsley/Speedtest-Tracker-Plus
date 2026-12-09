@@ -1,10 +1,30 @@
 <template>
+  <UDropdownMenu
+    v-if="enabled.length > 1 && !isRunning"
+    :items="providerItems"
+    :content="{ align: 'end' }"
+  >
+    <UButton
+      color="primary"
+      variant="outline"
+      class="cursor-pointer"
+      :disabled="disabled"
+      trailing-icon="i-lucide-chevron-down"
+    >
+      <UIcon
+        class="size-5"
+        name="i-ic-round-speed"
+      />
+      Speedtest
+    </UButton>
+  </UDropdownMenu>
   <UButton
+    v-else
     color="primary"
     variant="outline"
     class="cursor-pointer"
     :disabled="disabled"
-    @click="runTest"
+    @click="runTest()"
   >
     <UIcon
       v-if="isRunning"
@@ -34,6 +54,12 @@ const auth = useAuthStore()
 
 const runningID = ref<string>()
 
+const { enabled, providerLabel } = useProviders()
+const providerItems = computed(() => enabled.value.map(name => ({
+  label: providerLabel(name),
+  onSelect: () => runTest(name)
+})))
+
 const disabled = computed(() => {
   if (isRunning.value) {
     return !runningID.value
@@ -45,7 +71,7 @@ const disabled = computed(() => {
   return false
 })
 
-const runTest = async () => {
+const runTest = async (provider?: string) => {
   if (isRunning.value) {
     if (runningID.value) {
       return navigateTo(`/results/${runningID.value}`)
@@ -56,7 +82,7 @@ const runTest = async () => {
   isRunning.value = true
 
   try {
-    const resp = await run()
+    const resp = await run({ body: { provider } })
     if (resp.data) {
       emit({
         id: resp.data.id ?? ''

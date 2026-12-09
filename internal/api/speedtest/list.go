@@ -22,7 +22,8 @@ type listHandler struct {
 
 type ListRequest struct {
 	Page  int `query:"page"  default:"1"  description:"The page number of the results"`
-	Limit int `query:"limit" default:"25" description:"The number of rows per page"`
+	Limit    int    `query:"limit"    default:"25" description:"The number of rows per page"`
+	Provider string `query:"provider"              description:"Only this provider's results, all when empty"`
 }
 
 func (l *listHandler) Handler() handlers.Handler[ListRequest, database.Pagination[Result]] {
@@ -31,8 +32,9 @@ func (l *listHandler) Handler() handlers.Handler[ListRequest, database.Paginatio
 		defer span.End()
 
 		results, err := l.repo.List(ctx, results.ListOpts{
-			Page:  req.Page,
-			Limit: req.Limit,
+			Page:     req.Page,
+			Limit:    req.Limit,
+			Provider: req.Provider,
 		})
 		if err != nil {
 			return nil, httperrors.Stack(err)

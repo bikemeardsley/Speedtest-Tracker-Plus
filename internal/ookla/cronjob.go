@@ -12,7 +12,7 @@ import (
 )
 
 type resultCreator interface {
-	Create(context.Context) (*results.Result, error)
+	CreateFor(context.Context, string) (*results.Result, error)
 	Delete(context.Context, uuid.UUID) error
 }
 
@@ -24,11 +24,17 @@ func newTestCronjob(
 	repo resultCreator,
 	runner worflowRunner,
 	schedule string,
+	provider string,
 ) (*cronjob.CronJob, error) {
+	// ookla keeps upstream's job name so its existing schedule state carries over
+	name := "speedtest"
+	if provider != "ookla" {
+		name = "speedtest-" + provider
+	}
 	job, err := cronjob.New(
-		"speedtest",
+		name,
 		cronjob.WithCron(schedule),
-		cronjob.WithJob(runScheduleTest(repo, runner)),
+		cronjob.WithJob(runScheduleTest(repo, runner, provider)),
 	)
 	if err != nil {
 		return nil, fmt.Errorf("build speedtest cronjob: %w", err)
@@ -39,11 +45,12 @@ func newTestCronjob(
 func runScheduleTest(
 	repo resultCreator,
 	runner worflowRunner,
+	provider string,
 ) func(ctx context.Context) error {
 	return func(ctx context.Context) error {
-		slog.InfoContext(ctx, "triggering scheduled speedtest")
+		slog.InfoContext(ctx, "triggering scheduled speedtest", "provider", provider)
 
-		result, err := repo.Create(ctx)
+		result, err := repo.CreateFor(ctx, provider)
 		if err != nil {
 			return fmt.Errorf("create initial result record: %w", err)
 		}

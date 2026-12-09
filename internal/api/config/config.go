@@ -37,6 +37,14 @@ type ConfigResponse struct {
 	Schedule string          `json:"schedule"`
 	ServerID []int           `json:"server_id"`
 	Weather  WeatherResponse `json:"weather"`
+	// Providers are the enabled speedtest providers, ookla first
+	Providers []ProviderResponse `json:"providers"`
+}
+
+type ProviderResponse struct {
+	Name string `json:"name"`
+	// Schedule is the provider's cron schedule, empty when it only runs on demand
+	Schedule string `json:"schedule"`
 }
 
 func (h *configHandler) Handler() handlers.Handler[any, ConfigResponse] {
@@ -46,8 +54,9 @@ func (h *configHandler) Handler() handlers.Handler[any, ConfigResponse] {
 				Enabled:    h.conf.Auth.Enabled,
 				AdminGroup: h.conf.Auth.AdminGroup,
 			},
-			Schedule: h.conf.Schedule,
-			ServerID: h.conf.Server,
+			Schedule:  h.conf.Schedule,
+			ServerID:  h.conf.Server,
+			Providers: []ProviderResponse{},
 			Weather: WeatherResponse{
 				Enabled:   h.conf.Weather.Enabled,
 				Provider:  h.conf.Weather.Provider,
@@ -58,6 +67,13 @@ func (h *configHandler) Handler() handlers.Handler[any, ConfigResponse] {
 					Provider: h.conf.Weather.Historical.Provider,
 				},
 			},
+		}
+		providers := h.conf.Providers()
+		for _, name := range h.conf.ProviderNames() {
+			resp.Providers = append(resp.Providers, ProviderResponse{
+				Name:     name,
+				Schedule: providers[name].Schedule,
+			})
 		}
 
 		if !auth.IsAuthenticated(c) {

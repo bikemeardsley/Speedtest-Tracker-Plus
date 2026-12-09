@@ -35,6 +35,14 @@
       </div>
       <div>
         <dt class="text-muted text-sm">
+          Provider
+        </dt>
+        <dd class="mt-1 font-medium">
+          {{ providerLabel(props.result.provider) }}
+        </dd>
+      </div>
+      <div>
+        <dt class="text-muted text-sm">
           Server
         </dt>
         <dd class="mt-1 font-medium">
@@ -59,7 +67,7 @@
       </div>
       <div>
         <dt class="text-muted text-sm">
-          Ookla Result URL
+          Result URL
         </dt>
         <dd class="mt-1 font-medium break-all">
           <a
@@ -130,5 +138,6 @@ const props = defineProps<{
 }>()
 
 const HighlightJs = hljsVuePlugin.component
+const { providerLabel } = useProviders()
 const rawResult = computed(() => JSON.stringify(props.result.raw ?? {}, null, 2))
 </script>

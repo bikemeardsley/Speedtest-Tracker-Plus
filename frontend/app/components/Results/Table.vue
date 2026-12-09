@@ -104,7 +104,10 @@ on(() => {
   void refresh()
 })
 
+const { providerLabel } = useProviders()
+
 const visible = useLocalStorage('results:columns', {
+  provider: true,
   ping: true,
   packetLoss: false,
   jitter: false,
@@ -118,6 +121,11 @@ const visible = useLocalStorage('results:columns', {
 
 const table = ref()
 const columns: TableColumn<SpeedtestResult>[] = [
+  {
+    accessorKey: 'provider',
+    header: 'Provider',
+    cell: ({ row }) => providerLabel(row.original.provider)
+  },
   {
     accessorKey: 'ping',
     header: 'Ping',

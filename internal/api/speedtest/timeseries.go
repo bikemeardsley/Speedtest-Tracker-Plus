@@ -14,7 +14,7 @@ import (
 )
 
 type timeseriesRepo interface {
-	Timeseries(context.Context, time.Duration) ([]results.Stat, error)
+	Timeseries(context.Context, time.Duration, string) ([]results.Stat, error)
 }
 
 type timeseriesHandler struct {
@@ -22,7 +22,8 @@ type timeseriesHandler struct {
 }
 
 type TimeseriesRequest struct {
-	Period duration.StringDuration `query:"period" description:"The time range to pick from" validate:"timeseries_period" default:"24h"`
+	Period   duration.StringDuration `query:"period"   description:"The time range to pick from" validate:"timeseries_period" default:"24h"`
+	Provider string                  `query:"provider" description:"Only this provider's results, all when empty"`
 }
 
 func (t *timeseriesHandler) Handler() handlers.Handler[TimeseriesRequest, []results.Stat] {
@@ -34,7 +35,7 @@ func (t *timeseriesHandler) Handler() handlers.Handler[TimeseriesRequest, []resu
 			req.Period = duration.StringDuration(time.Hour * 24)
 		}
 
-		stats, err := t.repo.Timeseries(ctx, req.Period.Duration())
+		stats, err := t.repo.Timeseries(ctx, req.Period.Duration(), req.Provider)
 		if err != nil {
 			return nil, httperrors.Stack(err)
 		}

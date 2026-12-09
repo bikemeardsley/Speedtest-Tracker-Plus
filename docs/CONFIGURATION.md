@@ -31,6 +31,20 @@ The Speedtest binary receives Ookla's EULA and GDPR flags when it runs. `ACCEPT_
 | `TEST_SERVER` | unset | Optional comma-separated Ookla server IDs. One is selected at random for each speedtest. When unset, a nearby server is selected at random from Ookla's server list. |
 | `RETENTION_DAYS` | `0` (disabled) | Retention duration for results. Expired results are permanently deleted hourly. Use a Go-style duration such as `90d`; `0` disables cleanup. |
 
+## Other speedtest providers
+
+Ookla is always on and uses `TEST_SCHEDULE` and `TEST_SERVER` above. Cloudflare and LibreSpeed can run beside it. Each result records which provider produced it, and the charts can show one provider or all of them.
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `CLOUDFLARE_ENABLED` | `false` | Test against [speed.cloudflare.com](https://speed.cloudflare.com) from the nearest Cloudflare data centre. |
+| `CLOUDFLARE_SCHEDULE` | unset | Cron expression for scheduled Cloudflare tests. When unset, Cloudflare only runs on demand. Cloudflare refuses tests that come too often; hourly is plenty. |
+| `LIBRESPEED_ENABLED` | `false` | Test with the [LibreSpeed CLI](https://github.com/librespeed/speedtest-cli) against LibreSpeed's public servers. |
+| `LIBRESPEED_SCHEDULE` | unset | Cron expression for scheduled LibreSpeed tests. When unset, LibreSpeed only runs on demand. |
+| `LIBRESPEED_SERVER` | unset | Optional comma-separated LibreSpeed server IDs (`librespeed-cli --list`). When unset, the CLI picks the fastest. |
+
+Stagger the schedules so tests never overlap and compete for bandwidth, for example `0 * * * *`, `20 * * * *` and `40 * * * *`.
+
 ## Weather
 
 Weather integration is optional. Configure the coordinates of the location where the speedtest runs, using decimal degrees. Latitude is north/south and longitude is east/west; use negative values for south and west. If coordinates are omitted, they default to `0`.

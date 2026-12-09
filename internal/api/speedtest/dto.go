@@ -13,7 +13,8 @@ import (
 
 type Result struct {
 	ID         uuid.UUID                `json:"id"`
-	CreatedAt  time.Time                `json:"created_at"`
+	Provider   string                   `json:"provider"`
+	CreatedAt time.Time                `json:"created_at"`
 	UpdatedAt  time.Time                `json:"updated_at"`
 	DeletedAt  gorm.DeletedAt           `json:"deleted_at"`
 	Ping       *float64                 `json:"ping"`
@@ -32,7 +33,8 @@ type Result struct {
 func convert(c *echo.Context, r results.Result) Result {
 	out := Result{
 		ID:         r.ID,
-		CreatedAt:  r.CreatedAt,
+		Provider:   r.Provider,
+		CreatedAt: r.CreatedAt,
 		UpdatedAt:  r.UpdatedAt,
 		DeletedAt:  r.DeletedAt,
 		Ping:       r.Ping,

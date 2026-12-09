@@ -2,6 +2,7 @@
   <ResultsRangePicker
     v-model="period"
     v-model:show-weather="showWeather"
+    v-model:provider="provider"
   />
 
   <UCard v-if="!stats">
@@ -16,12 +17,14 @@
     :data="stats"
     :show-weather="showWeather"
     :time-domain="timeDomain"
+    :split-providers="splitProviders"
   />
   <ResultsBandwidth
     v-if="stats"
     :data="stats"
     :show-weather="showWeather"
     :time-domain="timeDomain"
+    :split-providers="splitProviders"
   />
 </template>
 
@@ -34,6 +37,9 @@ const stats = ref<ResultsStat[]>()
 
 const showWeather = useLocalStorage('speedtest-tracker:chart-weather', true)
 const period = useLocalStorage<PickerPeriod>('speedtest-tracker:chart-range', '24h')
+const provider = useLocalStorage<string>('speedtest-tracker:chart-provider', ALL_PROVIDERS)
+// with every provider shown, each gets its own lines rather than one line hopping between them
+const splitProviders = computed(() => provider.value === ALL_PROVIDERS)
 const fetchedAt = ref(new Date())
 
 const rangeDurations = {
@@ -52,7 +58,8 @@ const refresh = async () => {
 
   const resp = await timeseries({
     query: {
-      period: period.value
+      period: period.value,
+      provider: provider.value === ALL_PROVIDERS ? undefined : provider.value
     }
   })
   stats.value = resp.data
@@ -63,7 +70,7 @@ onMounted(() => {
   void refresh()
 })
 
-watch(period, () => {
+watch([period, provider], () => {
   void refresh()
 })
 

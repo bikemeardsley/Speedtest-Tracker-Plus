@@ -3,6 +3,7 @@ package speedtest
 import (
 	"context"
 	"net/http"
+	"slices"
 	"time"
 
 	authapi "github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/api/auth"
@@ -17,7 +18,7 @@ import (
 )
 
 type resultCreator interface {
-	Create(context.Context) (*results.Result, error)
+	CreateFor(context.Context, string) (*results.Result, error)
 	Delete(context.Context, uuid.UUID) error
 }
 
@@ -30,19 +31,31 @@ type rateLimiter interface {
 }
 
 type runHandler struct {
-	repo     resultCreator
-	workflow worflowRunner
-	limiter  rateLimiter
+	repo      resultCreator
+	workflow  worflowRunner
+	limiter   rateLimiter
+	providers []string
+}
+
+type RunRequest struct {
+	Provider string `json:"provider,omitempty" description:"The speedtest provider to run, ookla when empty"`
 }
 
 type RunResponse struct {
 	ID uuid.UUID `json:"id"`
 }
 
-func (r *runHandler) Handler() handlers.Handler[any, RunResponse] {
-	return func(c *echo.Context, req any) (*RunResponse, error) {
+func (r *runHandler) Handler() handlers.Handler[RunRequest, RunResponse] {
+	return func(c *echo.Context, req RunRequest) (*RunResponse, error) {
 		ctx, span := tracing.NewSpan(c.Request().Context(), "Run speedtest")
 		defer span.End()
+
+		if req.Provider != "" && !slices.Contains(r.providers, req.Provider) {
+			return nil, echo.NewHTTPError(
+				http.StatusUnprocessableEntity,
+				"provider "+req.Provider+" is not enabled",
+			)
+		}
 
 		limitCtx, span := tracing.NewSpan(ctx, "Check rate limiter")
 		defer span.End()
@@ -54,7 +67,7 @@ func (r *runHandler) Handler() handlers.Handler[any, RunResponse] {
 		runCtx, span := tracing.NewSpan(ctx, "Start speedtest workflow")
 		defer span.End()
 
-		result, err := r.repo.Create(runCtx)
+		result, err := r.repo.CreateFor(runCtx, req.Provider)
 		if err != nil {
 			return nil, httperrors.Stack(err)
 		}

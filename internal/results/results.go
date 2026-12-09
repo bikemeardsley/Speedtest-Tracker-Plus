@@ -18,7 +18,9 @@ import (
 type Result struct {
 	database.BaseModel
 
-	Ping       *float64                             `json:"ping"`
+	// Provider is the speedtest service that produced the result: ookla, cloudflare or librespeed
+	Provider   string                               `json:"provider"          gorm:"not null;default:ookla;index"`
+	Ping      *float64                             `json:"ping"`
 	Download   *int64                               `json:"download"`
 	Upload     *int64                               `json:"upload"`
 	ServerID   *int                                 `json:"server_id"`
@@ -46,9 +48,20 @@ func (r *Repository) Latest(ctx context.Context) (*Result, error) {
 	return &result, err
 }
 
+// Create stores a new pending Ookla result
 func (r *Repository) Create(ctx context.Context) (*Result, error) {
+	return r.CreateFor(ctx, "")
+}
+
+// CreateFor stores a new pending result for the provider; empty means ookla
+func (r *Repository) CreateFor(ctx context.Context, provider string) (*Result, error) {
+	if provider == "" {
+		// set it here, not via the column default: Update writes every field back
+		provider = "ookla"
+	}
 	result := &Result{
-		ID: uuid.MustOrdered(),
+		ID:       uuid.MustOrdered(),
+		Provider: provider,
 	}
 	if err := gorm.G[Result](r.db).Create(ctx, result); err != nil {
 		return nil, fmt.Errorf("store initial result: %w", err)
@@ -85,8 +98,16 @@ func (r *Repository) Update(ctx context.Context, result *Result) error {
 }
 
 type ListOpts struct {
-	Page  int
-	Limit int
+	Page     int
+	Limit    int
+	Provider string
+}
+
+func (r *Repository) byProvider(provider string) *gorm.DB {
+	if provider == "" {
+		return r.db
+	}
+	return r.db.Where("provider = ?", provider)
 }
 
 func (r *Repository) List(
@@ -97,13 +118,13 @@ func (r *Repository) List(
 		Page:  opts.Page,
 		Limit: opts.Limit,
 	}
-	paginator, err := database.Paginate(ctx, out, r.db)
+	paginator, err := database.Paginate(ctx, out, r.byProvider(opts.Provider))
 	if err != nil {
 		return nil, fmt.Errorf("build results paginator: %w", err)
 	}
 
 	results, err := gorm.G[Result](
-		r.db,
+		r.byProvider(opts.Provider),
 	).Preload("Weather", nil).
 		Scopes(paginator).
 		Order("id DESC").
@@ -118,6 +139,7 @@ func (r *Repository) List(
 
 type Stat struct {
 	ID        uuid.UUID        `json:"id"`
+	Provider  string           `json:"provider"`
 	CreatedAt time.Time        `json:"created_at"`
 	Ping      *float64         `json:"ping"`
 	Download  *int64           `json:"download"`
@@ -125,9 +147,14 @@ type Stat struct {
 	Weather   *weather.Weather `json:"weather,omitempty"`
 }
 
-func (r *Repository) Timeseries(ctx context.Context, period time.Duration) ([]Stat, error) {
-	stats, err := gorm.G[Result](r.db).
-		Select("id, ping, download, upload, created_at").
+// Timeseries returns completed results in the period, for one provider, or all when provider is empty
+func (r *Repository) Timeseries(
+	ctx context.Context,
+	period time.Duration,
+	provider string,
+) ([]Stat, error) {
+	stats, err := gorm.G[Result](r.byProvider(provider)).
+		Select("id, provider, ping, download, upload, created_at").
 		Preload("Weather", nil).
 		Where("created_at >= ?", time.Now().Add(-period)).
 		Where("created_at <= ?", time.Now()).
@@ -142,6 +169,7 @@ func (r *Repository) Timeseries(ctx context.Context, period time.Duration) ([]St
 	for _, s := range stats {
 		out = append(out, Stat{
 			ID:        s.ID,
+			Provider:  s.Provider,
 			CreatedAt: s.CreatedAt,
 			Ping:      s.Ping,
 			Download:  s.Download,

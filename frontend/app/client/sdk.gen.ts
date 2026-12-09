@@ -222,7 +222,11 @@ export const run = <ThrowOnError extends boolean = false>(options?: Options<RunD
             type: 'apiKey'
         }],
     url: '/v1/speedtest/run',
-    ...options
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options?.headers
+    }
 });
 
 /**

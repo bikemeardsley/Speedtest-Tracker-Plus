@@ -15,17 +15,20 @@ type RegisterActorOpts struct {
 	Host         *local.Host
 	CronjobRepo  resultCreator
 	WorkflowRepo workflowRepo
-	Schedule     string
-	Runner       testRunner
-	Lister       lister
-	Notifier     notifier
-	Weather      weather.Provider
+	// Schedules maps each provider to its cron schedule; providers without one only run on demand
+	Schedules map[string]string
+	Runner    testRunner
+	Runners   map[string]testRunner
+	Lister    lister
+	Notifier  notifier
+	Weather   weather.Provider
 }
 
 func RegisterActor(opts RegisterActorOpts) (*workflow.WorkflowService, error) {
 	workflow, err := buildWorkflow(WorkflowOpts{
 		Host:     opts.Host,
 		Runner:   opts.Runner,
+		Runners:  opts.Runners,
 		Repo:     opts.WorkflowRepo,
 		Notifier: opts.Notifier,
 		Weather:  opts.Weather,
@@ -37,16 +40,22 @@ func RegisterActor(opts RegisterActorOpts) (*workflow.WorkflowService, error) {
 		return nil, fmt.Errorf("register workflow: %w", err)
 	}
 
-	job, err := newTestCronjob(
-		opts.CronjobRepo,
-		workflow.Service(opts.Host.Service()),
-		opts.Schedule,
-	)
-	if err != nil {
-		return nil, err
-	}
-	if err := opts.Host.RegisterBuiltInActor(job); err != nil {
-		return nil, fmt.Errorf("register speedtest cronjob: %w", err)
+	for provider, schedule := range opts.Schedules {
+		if schedule == "" {
+			continue
+		}
+		job, err := newTestCronjob(
+			opts.CronjobRepo,
+			workflow.Service(opts.Host.Service()),
+			schedule,
+			provider,
+		)
+		if err != nil {
+			return nil, err
+		}
+		if err := opts.Host.RegisterBuiltInActor(job); err != nil {
+			return nil, fmt.Errorf("register %s speedtest cronjob: %w", provider, err)
+		}
 	}
 
 	if err := opts.Host.RegisterSingletonActor(

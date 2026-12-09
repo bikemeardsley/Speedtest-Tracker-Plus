@@ -27,6 +27,9 @@ type testRunner interface {
 	PickServer(context.Context) (int, error)
 }
 
+// Runner is what each speedtest provider implements
+type Runner = testRunner
+
 type notifier interface {
 	Invoke(
 		context.Context,
@@ -39,11 +42,24 @@ type notifier interface {
 }
 
 type WorkflowOpts struct {
-	Host     *local.Host
-	Repo     workflowRepo
-	Runner   testRunner
+	Host   *local.Host
+	Repo   workflowRepo
+	Runner testRunner
+	// Runners holds the other providers' runners by name; Runner is ookla's
+	Runners  map[string]testRunner
 	Notifier notifier
 	Weather  weather.Provider
+}
+
+// runnerFor picks the runner for a result's provider
+func (o WorkflowOpts) runnerFor(provider string) (testRunner, error) {
+	if provider == "" || provider == "ookla" {
+		return o.Runner, nil
+	}
+	if r, ok := o.Runners[provider]; ok {
+		return r, nil
+	}
+	return nil, fmt.Errorf("provider %s is not enabled", provider)
 }
 
 func buildWorkflow(opts WorkflowOpts) (*workflow.Workflow, error) {
@@ -65,11 +81,11 @@ func buildWorkflow(opts WorkflowOpts) (*workflow.Workflow, error) {
 			),
 			workflow.Step(
 				"pick server",
-				workflow.WithRun(pickServer(opts.Runner, opts.Repo)),
+				workflow.WithRun(pickServer(opts.runnerFor, opts.Repo)),
 			),
 			workflow.Step(
 				"run test",
-				workflow.WithRun(workflowRun(opts.Repo, opts.Runner)),
+				workflow.WithRun(workflowRun(opts.Repo, opts.runnerFor)),
 				workflow.WithInputFrom("pick server"),
 			),
 			workflow.Step(
@@ -102,7 +118,10 @@ type RunWorkflow struct {
 	Result results.Result
 }
 
-func pickServer(runner testRunner, repo workflowRepo) workflow.RunFunc {
+func pickServer(
+	runnerFor func(string) (testRunner, error),
+	repo workflowRepo,
+) workflow.RunFunc {
 	return func(ctx context.Context, task workflow.Task) (any, error) {
 		var opts RunWorkflow
 		if err := task.DecodeInput(&opts); err != nil {
@@ -119,7 +138,12 @@ func pickServer(runner testRunner, repo workflowRepo) workflow.RunFunc {
 			return 0, nil
 		}
 
-		server, err := runner.PickServer(ctx)
+		ctx = log.WithLogAttr(ctx, "provider", result.Provider)
+		runner, err := runnerFor(result.Provider)
+		server := 0
+		if err == nil {
+			server, err = runner.PickServer(ctx)
+		}
 		if err != nil {
 			result.Complete = true
 			result.Error = new(err.Error())
@@ -130,7 +154,10 @@ func pickServer(runner testRunner, repo workflowRepo) workflow.RunFunc {
 	}
 }
 
-func workflowRun(repo workflowRepo, runner testRunner) workflow.RunFunc {
+func workflowRun(
+	repo workflowRepo,
+	runnerFor func(string) (testRunner, error),
+) workflow.RunFunc {
 	return func(ctx context.Context, task workflow.Task) (any, error) {
 		var opts RunWorkflow
 		if err := task.DecodeInput(&opts); err != nil {
@@ -152,7 +179,11 @@ func workflowRun(repo workflowRepo, runner testRunner) workflow.RunFunc {
 			return result, nil
 		}
 
-		err := runner.Run(ctx, server, &result)
+		ctx = log.WithLogAttr(ctx, "provider", result.Provider)
+		runner, err := runnerFor(result.Provider)
+		if err == nil {
+			err = runner.Run(ctx, server, &result)
+		}
 		result.Complete = true
 		if err != nil {
 			slog.WarnContext(ctx, "speedtest failed", "error", err)

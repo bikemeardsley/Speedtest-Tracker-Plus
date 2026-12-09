@@ -18,6 +18,7 @@ func Register(
 	db *gorm.DB,
 	host *local.Host,
 	runner *workflow.WorkflowService,
+	providers []string,
 ) error {
 	runLimiter, err := ratelimit.New(
 		"run",
@@ -33,9 +34,10 @@ func Register(
 
 	repo := results.NewRepo(db)
 	h.Register(&runHandler{
-		repo:     repo,
-		workflow: runner,
-		limiter:  runLimiter.Service(host.Service()),
+		repo:      repo,
+		workflow:  runner,
+		limiter:   runLimiter.Service(host.Service()),
+		providers: providers,
 	})
 	h.Register(&getHandler{
 		repo:   repo,

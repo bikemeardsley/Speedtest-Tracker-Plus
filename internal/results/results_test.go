@@ -175,7 +175,7 @@ func TestRepositoryTimeseriesQueriesResults(t *testing.T) {
 	incomplete, err := repo.Create(ctx)
 	require.NoError(t, err)
 
-	stats, err := repo.Timeseries(ctx, time.Hour)
+	stats, err := repo.Timeseries(ctx, time.Hour, "")
 	require.NoError(t, err)
 	require.Len(t, stats, 1)
 	assert.Equal(t, complete.ID, stats[0].ID)

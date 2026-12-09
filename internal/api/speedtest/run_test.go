@@ -74,7 +74,7 @@ func TestRunHandler(t *testing.T) {
 			limiter := &rateLimiterStub{allowed: tt.limiterAllowed, err: tt.limiterErr}
 			handler := (&runHandler{repo: repo, workflow: workflow, limiter: limiter}).Handler()
 
-			got, err := handler(testContext(t), nil)
+			got, err := handler(testContext(t), RunRequest{})
 			assert.ErrorIs(t, err, tt.wantErr)
 			if tt.wantErr == nil && (got == nil || got.ID != tt.wantID) {
 				assert.Failf(
@@ -204,7 +204,7 @@ func TestRunEndpointAuthentication(t *testing.T) {
 				}},
 			})...)
 			e.POST("/v1/speedtest/run", func(c *echo.Context) error {
-				response, err := run(c, nil)
+				response, err := run(c, RunRequest{})
 				if err != nil {
 					return err
 				}
@@ -275,9 +275,23 @@ type resultCreatorStub struct {
 	deletedID    uuid.UUID
 }
 
-func (r *resultCreatorStub) Create(context.Context) (*results.Result, error) {
+func (r *resultCreatorStub) CreateFor(context.Context, string) (*results.Result, error) {
 	r.called = true
 	return r.result, r.err
+}
+
+func TestRunRejectsDisabledProvider(t *testing.T) {
+	repo := &resultCreatorStub{}
+	handler := (&runHandler{
+		repo:      repo,
+		workflow:  &workflowRunnerStub{},
+		limiter:   &rateLimiterStub{allowed: true},
+		providers: []string{"ookla", "cloudflare"},
+	}).Handler()
+
+	_, err := handler(testContext(t), RunRequest{Provider: "librespeed"})
+	assert.ErrorContains(t, err, "not enabled")
+	assert.False(t, repo.called)
 }
 
 func (r *resultCreatorStub) Delete(_ context.Context, id uuid.UUID) error {
