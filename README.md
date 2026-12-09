@@ -1,20 +1,39 @@
-# Speedtest Tracker v2
+# Speedtest Tracker+
 
-[![GitHub Container Registry](https://img.shields.io/badge/Container%20registry-GHCR-181717?style=flat-square&logo=github)](https://github.com/henrywhitaker3/Speedtest-Tracker/pkgs/container/speedtest-tracker)
-[![GitHub Workflow Status](https://img.shields.io/github/actions/workflow/status/henrywhitaker3/Speedtest-Tracker/build.yaml?style=flat-square&label=Build)](https://github.com/henrywhitaker3/Speedtest-Tracker/actions/workflows/build.yaml)
-[![last_commit](https://img.shields.io/github/last-commit/henrywhitaker3/Speedtest-Tracker?style=flat-square?branch=v2)](https://github.com/henrywhitaker3/Speedtest-Tracker/commits)
-[![issues](https://img.shields.io/github/issues/henrywhitaker3/Speedtest-Tracker?style=flat-square)](https://github.com/henrywhitaker3/Speedtest-Tracker/issues)
-[![commit_freq](https://img.shields.io/github/commit-activity/m/henrywhitaker3/Speedtest-Tracker?style=flat-square?branch=v2)](https://github.com/henrywhitaker3/Speedtest-Tracker/commits)
-[![license](https://img.shields.io/github/license/henrywhitaker3/Speedtest-Tracker?style=flat-square?branch=v2)](https://github.com/henrywhitaker3/Speedtest-Tracker/blob/v2/LICENSE)
+[![Latest release](https://img.shields.io/github/v/release/bikemeardsley/Speedtest-Tracker-Plus?logo=github&color=181717)](https://github.com/bikemeardsley/Speedtest-Tracker-Plus/releases/latest)
+[![Container image on GHCR](https://img.shields.io/badge/image-ghcr.io-181717?logo=docker&logoColor=white)](https://github.com/bikemeardsley/Speedtest-Tracker-Plus/pkgs/container/speedtest-tracker-plus)
+[![CI tests](https://img.shields.io/github/actions/workflow/status/bikemeardsley/Speedtest-Tracker-Plus/test.yaml?branch=main&logo=github&label=CI%20tests)](https://github.com/bikemeardsley/Speedtest-Tracker-Plus/actions/workflows/test.yaml)
+[![Built with Go](https://img.shields.io/badge/built_with-Go-00ADD8?logo=go&logoColor=white)](https://go.dev)
+[![Built with Nuxt](https://img.shields.io/badge/built_with-Nuxt-00DC82?logo=nuxt&logoColor=white)](https://nuxt.com)
+[![Runs on Docker](https://img.shields.io/badge/runs_on-Docker-2496ED?logo=docker&logoColor=white)](https://www.docker.com)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![Fork of henrywhitaker3/Speedtest-Tracker](https://img.shields.io/badge/fork_of-henrywhitaker3%2FSpeedtest--Tracker-181717?logo=github)](https://github.com/henrywhitaker3/Speedtest-Tracker)
 
-Speedtest Tracker runs scheduled [Ookla Speedtest CLI](https://www.speedtest.net/apps/cli) checks, stores the results, and presents them in a web UI. Version 2 is a Go service with a Nuxt frontend; it is a rewrite of the previous Laravel/React application.
+A fork of [Henry Whitaker's Speedtest Tracker](https://github.com/henrywhitaker3/Speedtest-Tracker) that tests your connection with more than Ookla. Alongside Ookla's Speedtest CLI it runs [Cloudflare's speed test](https://speed.cloudflare.com), [LibreSpeed](https://librespeed.org) and [iperf3](https://github.com/esnet/iperf), each on its own schedule, and charts them side by side, so one provider's bad hour is not mistaken for a slow line.
+
+Everything else is upstream's: the Go service, the Nuxt UI, the API, notifications, weather and authentication. This fork stays close to upstream and merges its releases.
 
 > Ookla's EULA and privacy agreement must be accepted before the application will start.
 
 <img width="45.5%" alt="homepage screenshot" src="https://github.com/user-attachments/assets/9d50880b-152e-4317-9cb4-c9adf4b78e9d" />
 <img width="48%" alt="test result screenshot" src="https://github.com/user-attachments/assets/f66391eb-4fd6-4ea2-af08-b701f4a575b2" />
 
+## What this fork adds
 
+| Provider | Measures against | Needs |
+| --- | --- | --- |
+| Ookla | the nearest Speedtest.net server (upstream's only provider) | nothing |
+| Cloudflare | the nearest Cloudflare data centre, via the speed.cloudflare.com endpoints | nothing |
+| LibreSpeed | LibreSpeed's public servers, via the official [librespeed-cli](https://github.com/librespeed/speedtest-cli) | nothing |
+| iperf3 | a machine of yours running `iperf3 -s` | an iperf3 server on your LAN or a VPS |
+
+- Every result records its provider. Results from before the upgrade are labelled Ookla.
+- Each provider has its own cron schedule, or runs on demand only. Stagger the schedules so tests do not compete for bandwidth.
+- The charts show one provider or all of them, each in its own colour. The Speedtest button asks which provider to run, and the results table has a Provider column.
+- The run, list and timeseries API endpoints take a `provider`.
+- iperf3 against a LAN machine shows what this host's own network link can carry, which tells a slow host or cable apart from a slow internet line.
+
+Settings are in the [configuration reference](docs/CONFIGURATION.md#other-speedtest-providers).
 
 ## Features
 
@@ -35,7 +54,9 @@ For a simple deployment, use SQLite with a persistent Docker volume. Create an e
 ```yaml
 services:
   app:
-    image: ghcr.io/henrywhitaker3/speedtest-tracker:v2
+    image: ghcr.io/bikemeardsley/speedtest-tracker-plus:latest
+    # a fixed hostname keeps the runtime's peer address valid when the container is recreated
+    hostname: speedtest-tracker
     restart: unless-stopped
     ports:
       - "8080:8080"
@@ -45,6 +66,15 @@ services:
       ACCEPT_EULA: "true"
       DB_DRIVER: sqlite
       DB_URL: /data/speedtest-tracker.db
+      TEST_SCHEDULE: "0 * * * *"
+      CLOUDFLARE_ENABLED: "true"
+      CLOUDFLARE_SCHEDULE: "20 * * * *"
+      LIBRESPEED_ENABLED: "true"
+      LIBRESPEED_SCHEDULE: "40 * * * *"
+      # iperf3 needs a server of yours running `iperf3 -s`
+      # IPERF3_ENABLED: "true"
+      # IPERF3_HOST: "192.168.1.20"
+      # IPERF3_SCHEDULE: "50 */6 * * *"
     volumes:
       - speedtest-tracker:/data
 
@@ -149,6 +179,8 @@ docker build -t speedtest-tracker:local .
 
 The image expects a database and the configuration described above. Use the supplied Compose stack when you need a ready-to-run PostgreSQL deployment.
 
-## Notes on v2
+## Versions
 
-This branch is a new implementation. The v1 Laravel/React configuration, authentication, notification, and external-service integration instructions do not apply to v2. v1 JSON result backups can be imported using the [restore process](docs/RESTORE.md).
+Speedtest Tracker+ numbers its own releases, starting at v1.0.0 on top of upstream v2.10.1. The v1 and v2 below are upstream's application versions, not this fork's.
+
+Upstream v2 is a new implementation. The v1 Laravel/React configuration, authentication, notification, and external-service integration instructions do not apply to v2. v1 JSON result backups can be imported using the [restore process](docs/RESTORE.md).

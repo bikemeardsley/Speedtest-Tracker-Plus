@@ -8,7 +8,7 @@
         >
           <AppLogo class="h-10 w-auto shrink-0" />
           <span class="hidden text-xl sm:block">
-            Speedtest Tracker
+            {{ appName }}
           </span>
         </NuxtLink>
       </template>
@@ -29,7 +29,7 @@
         <UColorModeButton />
 
         <UButton
-          to="https://github.com/henrywhitaker3/Speedtest-Tracker"
+          :to="`https://github.com/${repo}`"
           target="_blank"
           icon="i-simple-icons-github"
           aria-label="GitHub"
@@ -56,7 +56,15 @@
 
     <UFooter>
       <p class="text-muted text-sm">
-        Speedtest Tracker <AppChangelog /> • © {{ year }}
+        {{ appName }} <AppChangelog /> • fork of
+        <ULink
+          :to="`https://github.com/${upstreamRepo}`"
+          target="_blank"
+          class="hover:text-primary"
+        >
+          {{ upstreamRepo }}
+        </ULink>
+        • © {{ year }}
       </p>
     </UFooter>
 
@@ -98,8 +106,9 @@ useHead(() => ({
   ]
 }))
 
-const title = 'Speedtest-Tracker'
-const description = 'Continuously track your internet speed'
+const { name: appName, repo, upstreamRepo } = useAppConfig()
+const title = appName
+const description = 'Track your internet speed with Ookla, Cloudflare, LibreSpeed and iperf3'
 
 useSeoMeta({
   title,

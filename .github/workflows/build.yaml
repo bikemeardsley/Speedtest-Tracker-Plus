@@ -2,7 +2,7 @@ name: Build
 
 on:
   push:
-    tags: [v2*]
+    tags: ["v*"]
   workflow_dispatch:
     inputs:
       tag:
@@ -33,7 +33,7 @@ jobs:
           context: .
           push: true
           tags: |
-            ghcr.io/henrywhitaker3/speedtest-tracker:${{ inputs.tag || github.ref_name }}
-            ghcr.io/henrywhitaker3/speedtest-tracker:v2
+            ghcr.io/bikemeardsley/speedtest-tracker-plus:${{ inputs.tag || github.ref_name }}
+            ghcr.io/bikemeardsley/speedtest-tracker-plus:latest
           build-args: |
             VERSION=${{ inputs.tag || github.ref_name }}

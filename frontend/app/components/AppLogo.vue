@@ -5,6 +5,6 @@ import appIcon from '~/assets/icons/apple-icon.png'
 <template>
   <img
     :src="appIcon"
-    alt="Speedtest Tracker"
+    alt=""
   >
 </template>

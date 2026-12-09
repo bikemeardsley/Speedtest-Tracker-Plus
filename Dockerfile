@@ -46,11 +46,23 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     cd /build/librespeed && \
     CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH} go build -o /build/librespeed-cli .
 
+# iperf3 built static, so it runs in the distroless image without a libc
+FROM alpine:3 AS iperf
+
+ARG IPERF3_VERSION="3.22.1"
+RUN apk add --no-cache build-base git && \
+    git clone --depth 1 --branch ${IPERF3_VERSION} https://github.com/esnet/iperf /build/iperf && \
+    cd /build/iperf && \
+    ./configure --enable-static-bin --disable-shared --without-openssl && \
+    make -j"$(nproc)" && \
+    cp src/iperf3 /iperf3
+
 FROM gcr.io/distroless/static:nonroot
 
 WORKDIR /
 COPY --from=gob /build/speedtest-tracker /speedtest-tracker
 COPY --from=gob /build/librespeed-cli /librespeed-cli
+COPY --from=iperf /iperf3 /iperf3
 COPY --from=uib /build/ui/.output/public /ui
 USER 65532:65532
 

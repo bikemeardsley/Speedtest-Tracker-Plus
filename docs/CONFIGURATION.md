@@ -43,6 +43,12 @@ Ookla is always on and uses `TEST_SCHEDULE` and `TEST_SERVER` above. Cloudflare 
 | `LIBRESPEED_SCHEDULE` | unset | Cron expression for scheduled LibreSpeed tests. When unset, LibreSpeed only runs on demand. |
 | `LIBRESPEED_SERVER` | unset | Optional comma-separated LibreSpeed server IDs (`librespeed-cli --list`). When unset, the CLI picks the fastest. |
 
+| `IPERF3_ENABLED` | `false` | Test against an [iperf3](https://github.com/esnet/iperf) server you run yourself. |
+| `IPERF3_HOST` | unset | Required with iperf3: comma-separated `host` or `host:port` (port 5201 by default). One is picked at random for each test. |
+| `IPERF3_SCHEDULE` | unset | Cron expression for scheduled iperf3 tests. When unset, iperf3 only runs on demand. |
+
+iperf3 has no public servers: it measures the path between this app and a machine of yours running `iperf3 -s`. Against a PC on your LAN it shows what this host's network link can carry, which tells a slow host or cable apart from a slow internet line. Against a VPS it measures your line to that VPS. Anyone who can reach an iperf3 server can run tests against it, so keep it off the open internet or firewall it.
+
 Stagger the schedules so tests never overlap and compete for bandwidth, for example `0 * * * *`, `20 * * * *` and `40 * * * *`.
 
 ## Weather

@@ -17,6 +17,7 @@ import (
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/config"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/librespeed"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/database"
+	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/iperf3"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/notifications"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/ookla"
 	"github.com/henrywhitaker3/Speedtest-Tracker/v2/internal/results"
@@ -125,6 +126,8 @@ func Bootstrap(
 			runners[name] = cloudflare.New()
 		case config.LibreSpeed:
 			runners[name] = librespeed.New(p.Server)
+		case config.Iperf3:
+			runners[name] = iperf3.New(p.Host)
 		}
 	}
 

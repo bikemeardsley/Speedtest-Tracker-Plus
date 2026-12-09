@@ -4,17 +4,17 @@
       <NuxtLink
         :to="link"
         target="_blank"
-        class="hover:text-primary inline-flex cursor-pointer items-center gap-1 text-green-400 dark:text-green-600"
+        class="hover:text-primary inline-flex cursor-pointer items-center gap-1 text-primary-500 dark:text-primary-400"
       >
         {{ version }}
       </NuxtLink>
       <NuxtLink
         v-if="updateAvailable"
-        :to="`https://github.com/henrywhitaker3/Speedtest-Tracker/releases/tag/` + latestVersion"
+        :to="`https://github.com/${repo}/releases/tag/` + latestVersion"
         rel="noopener noreferrer"
         target="_blank"
         :aria-label="`View version ${latestVersion} release`"
-        class="hover:text-primary inline-flex cursor-pointer items-center text-green-400 dark:text-green-600"
+        class="hover:text-primary inline-flex cursor-pointer items-center text-primary-500 dark:text-primary-400"
       >
         <UIcon
           name="i-lucide-circle-arrow-up"
@@ -28,8 +28,9 @@
 
 <script setup lang="ts">
 const version = useRuntimeConfig().public.version
-const link = `https://github.com/henrywhitaker3/Speedtest-Tracker/releases/tag/${version}`
-const releasesUrl = 'https://api.github.com/repos/henrywhitaker3/Speedtest-Tracker/releases/latest'
+const { repo } = useAppConfig()
+const link = `https://github.com/${repo}/releases/tag/${version}`
+const releasesUrl = `https://api.github.com/repos/${repo}/releases/latest`
 
 const latestVersion = ref(version)
 const updateAvailable = computed(() => compareVersions(latestVersion.value ?? 'dev', version) > 0)

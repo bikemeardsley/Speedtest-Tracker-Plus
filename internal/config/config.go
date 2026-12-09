@@ -106,6 +106,7 @@ type Config struct {
 
 	Cloudflare Provider `env:",prefix=CLOUDFLARE_"`
 	LibreSpeed Provider `env:",prefix=LIBRESPEED_"`
+	Iperf3     Provider `env:",prefix=IPERF3_"`
 }
 
 // Provider configures a speedtest provider besides Ookla. Without a schedule it only runs on demand.
@@ -114,12 +115,15 @@ type Provider struct {
 	Schedule string `env:"SCHEDULE"`
 	// Server is the provider's own server ID to test against; empty picks one automatically
 	Server []int `env:"SERVER"`
+	// Host is the iperf3 servers to test against, host or host:port; iperf3 has no public list
+	Host []string `env:"HOST"`
 }
 
 const (
 	Ookla      = "ookla"
 	Cloudflare = "cloudflare"
 	LibreSpeed = "librespeed"
+	Iperf3     = "iperf3"
 )
 
 // Providers returns the enabled providers with their schedules; an empty schedule means on demand only
@@ -133,13 +137,16 @@ func (c Config) Providers() map[string]Provider {
 	if c.LibreSpeed.Enabled {
 		out[LibreSpeed] = c.LibreSpeed
 	}
+	if c.Iperf3.Enabled {
+		out[Iperf3] = c.Iperf3
+	}
 	return out
 }
 
 // ProviderNames lists the enabled providers in a stable order, ookla first
 func (c Config) ProviderNames() []string {
 	var out []string
-	for _, name := range []string{Ookla, Cloudflare, LibreSpeed} {
+	for _, name := range []string{Ookla, Cloudflare, LibreSpeed, Iperf3} {
 		if _, ok := c.Providers()[name]; ok {
 			out = append(out, name)
 		}
@@ -168,6 +175,9 @@ func Load() (*Config, error) {
 	}
 	if !slices.Contains([]string{"sqlite", "postgres"}, conf.Database.Driver) {
 		return nil, fmt.Errorf("unknown db driver %s", conf.Database.Driver)
+	}
+	if conf.Iperf3.Enabled && len(conf.Iperf3.Host) == 0 {
+		return nil, fmt.Errorf("iperf3 needs IPERF3_HOST: the iperf3 server to test against")
 	}
 	for name, p := range conf.Providers() {
 		if p.Schedule != "" && !gronx.IsValid(p.Schedule) {
